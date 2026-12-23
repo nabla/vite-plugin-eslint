@@ -1,19 +1,36 @@
 name: Publish to npm
+
+# Push a v<version> tag, approve the npm-publish deployment, then a package
+# maintainer approves the staged version on npm with 2FA. npm trusts this file
+# name and environment: renaming either breaks publishing.
 on:
   push:
-    branches:
-      - main
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: ${{ contains(github.event.head_commit.message, '[publish]') }}
+    environment: npm-publish
+    permissions:
+      id-token: write
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "22.x"
-          registry-url: "https://registry.npmjs.org"
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check the version matches the tag
+        run: |
+          version="$(jq -r .version package.json)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::package.json is at $version but the tag is $GITHUB_REF_NAME."
+            exit 1
+          fi
+      - run: npm stage publish --access public --ignore-scripts

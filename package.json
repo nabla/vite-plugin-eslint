@@ -18,7 +18,10 @@
   "files": [
     "src"
   ],
-  "repository": "github:nabla/vite-plugin-eslint",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nabla/vite-plugin-eslint.git"
+  },
   "keywords": [
     "vite",
     "eslint",
